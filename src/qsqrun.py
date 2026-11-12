@@ -1,40 +1,59 @@
 import argparse
 
 import qsq
-import qsq.gencsv.rmse
+from qsq.gencsv import GenericCSVMetricProvider
 
 
 def parse_args():
 	parser = argparse.ArgumentParser(
-		prog='qsqunner',
+		prog='qsqrunner',
 		description='Runs QSQ JSON file.',
 		epilog='(C) Fraunhofer IOSB')
 
 	parser.add_argument("-i", "--input", type=str, help="input QSQ Json", required=True)
-	parser.add_argument('-c', '--check', action='store_false')
+	parser.add_argument('-c', '--check', action='store_true', default=False)
 	parser.add_argument('-q', '--quiet', action='store_true')
 
 	return parser.parse_args()
 
 
 def main():
+	import qsq.gencsv.rmse
+
 	args = parse_args()
 
 	runner = qsq.Runner()
 
+	runner.registerProvider(metricProviderClass=GenericCSVMetricProvider)
+
 	runner.load(args.input)
 
-	result = runner.run()
+	results = runner.run(onlyCheck=args.check, quiet=args.quiet)
 
-	print("Metric result = " + str(result.value))
-	print("Reported = " + str(result.reported) + " +/- " + str(result.uncertainty))
+	if args.check:
+		print("Check completed.")
+		return
 
-	if abs(result.value - result.reported) <= result.uncertainty:
-		status = "PASS"
-	else:
-		status = "FAIL"
 
-	print("Status = " + status)
+	for i, result in enumerate(results):
+
+		print("==== Comparison " + str(i) + " ====")
+
+		if result.value is None:
+			print("No result computed. Check log for details.")
+		else:
+
+			print("Metric result = " + str(result.value))
+			print("Reported = " + str(result.reported) + " +/- " + str(result.uncertainty))
+
+			if abs(result.value - result.reported) <= result.uncertainty:
+				status = "PASS"
+			else:
+				status = "FAIL"
+
+			print("Status = " + status)
+
+		print("\n")
 
 
 if __name__ == '__main__':

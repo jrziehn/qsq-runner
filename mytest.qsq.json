@@ -11,9 +11,9 @@
   "comparisons": [
     {
       "metric": {
-        "ucn":"asam.net/qsq/metric/RMSE/PairedCSV",
+        "ucn":"asam.net/qsq/metric/RMSE",
+        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
-          "comparator" : "RMSE",
           "columnNames" : ["X1 (m)", "Y1 (m)"]
         }
       },
@@ -25,6 +25,44 @@
       },
       "result": {
         "reportedQuantification": 1.1,
+        "uncertainty": 0.02
+      }
+    },
+    {
+      "metric": {
+        "ucn":"asam.net/qsq/metric/FrechetInceptionDistance",
+        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "params": {
+          "columnNames" : ["Z1 (m)"]
+        }
+      },
+      "measurement": {
+        "type": "NOOP"
+      },
+      "simulation": {
+        "type": "NOOP"
+      },
+      "result": {
+        "reportedQuantification": 0.2,
+        "uncertainty": 0.02
+      }
+    },
+    {
+      "metric": {
+        "ucn":"asam.net/qsq/metric/RMSE",
+        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "params": {
+          "columnNames" : ["Z1 (m)"]
+        }
+      },
+      "measurement": {
+        "type": "NOOP"
+      },
+      "simulation": {
+        "type": "NOOP"
+      },
+      "result": {
+        "reportedQuantification": 0.2,
         "uncertainty": 0.02
       }
     }

@@ -2,17 +2,25 @@
 name = "qsq"
 version = "0.0.1"
 authors = [
-  { name="Jens Ziehn", email="jens.ziehnn@iosb.fraunhofer.de" },
+  { name="Jens Ziehn", email="jens.ziehn@iosb.fraunhofer.de" },
 ]
 description = "Reference implementation for ASAM QSQ"
 readme = "README.md"
 requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas"
+]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
+
+[build-system]
+requires = ["hatchling >= 1.26"]
+build-backend = "hatchling.build"
 
 [project.urls]
 Homepage = "https://www.asam.net/conferences-events/detail/asam-qsq/"

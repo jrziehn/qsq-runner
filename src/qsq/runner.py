@@ -1,9 +1,7 @@
 import dataclasses
 import json
 import os
-
-from .gencsv import GenericCSVMetricProvider
-
+import warnings
 
 class Runner:
 	@dataclasses.dataclass
@@ -15,6 +13,8 @@ class Runner:
 	def __init__(self):
 		self.data = None
 		self.folder = None
+		self.providers = dict()
+
 
 	def load(self, filename: str):
 
@@ -25,19 +25,51 @@ class Runner:
 		with open(filename) as jsonData:
 			self.data = json.load(jsonData)
 
-	def run(self, onlyCheck: bool = False) -> Result:
+	def registerProvider(self, metricProviderClass):
 
-		if self.data is not None:
-			if self.data["comparisons"][0]["metric"]["ucn"] == "asam.net/qsq/metric/RMSE/PairedCSV":
-				params = self.data["comparisons"][0]["metric"]["params"]
-				reported = self.data["comparisons"][0]["result"]["reportedQuantification"]
-				uncertainty = self.data["comparisons"][0]["result"]["uncertainty"]
-				csvC = GenericCSVMetricProvider(params)
+		providerUcns = metricProviderClass.getProviderUcns()
 
-				result = Runner.Result()
+		for u in providerUcns:
+			self.providers[u] = metricProviderClass
 
-				result.value = csvC.process(self.folder, onlyCheck=onlyCheck)
-				result.reported = reported
-				result.uncertainty = uncertainty
+	def run(self, onlyCheck: bool = False, quiet: bool = False) -> list:
 
-				return result
+		if self.data is None:
+			raise RuntimeError("No valid input data loaded.")
+
+		results = []
+
+		for comp in self.data["comparisons"]:
+
+			metricUcn = comp["metric"]["ucn"]
+			metricProviderUcn = comp["metric"]["provider"]
+			params = comp["metric"]["params"]
+			reported = comp["result"]["reportedQuantification"]
+			uncertainty = comp["result"]["uncertainty"]
+
+			if metricProviderUcn not in self.providers:
+				raise RuntimeError("Unknown metric provider UCN: " + metricProviderUcn)
+
+			MetricProviderClass = self.providers[metricProviderUcn]
+
+			provider = MetricProviderClass()
+
+			providedMetric = provider.getMetricUcnForProvider(metricProviderUcn)
+
+			result = Runner.Result()
+			result.reported = reported
+			result.uncertainty = uncertainty
+
+			if not providedMetric == metricUcn:
+				if not quiet:
+					warnings.warn("Metric provider " + metricProviderUcn + " does not provide metric " + metricUcn + ". Skipping comparison.")
+				result.value = None
+			else:
+				result.value = provider.process(providerUcn=metricProviderUcn, rootPath=self.folder, params=params, onlyCheck=onlyCheck, quiet=quiet)
+
+
+			results.append(result)
+
+
+		return results
+
