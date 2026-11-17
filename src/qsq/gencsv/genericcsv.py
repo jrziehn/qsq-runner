@@ -10,68 +10,68 @@ from .. import defs
 from .. import imetric
 
 
-class GenericCSVMetricProvider(imetric.IMetricProvider):
+class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 	"""
 	Provides a basic class for comparing CSV files according to various metrics.
 
-	Specific metrics can be added dynamically through adding "provider extensions" on CSV files.
+	Specific metrics can be added dynamically through adding "implementation extensions" on CSV files.
 	Extensions must follow the pattern of g(f(colA, colB), f(colA, colB), ...), where f and g are arbitrary
 	functions and colA, colB are matching columns from the respective input files.
 
 	Attributes:
-		providerExtensions A dictionary from provider UCNs in the extensions to extension structs
+		implementationExtensions A dictionary from implementation UCNs in the extensions to extension structs
 	"""
 
 	@dataclasses.dataclass
-	class ProviderExtension:
+	class ImplementationExtension:
 		"""
-		Provides all information about a specific provider extension that implements a concrete
-		metric based on the "generic" metric provider.
+		Provides all information about a specific implementation extension that implements a concrete
+		metric based on the "generic" metric implementation.
 
 		Attributes:
-			metricUcn              The UCN of the metric that the specific provider implements
-			providerUcn            The UCN of the specific provider implementation
+			metricUcn              The UCN of the metric that the specific implementation implements
+			implementationUcn            The UCN of the specific implementation implementation
 			funColumnPairToNumber  A function that maps matching column pairs from CSV files to a float
 			funNumbersToMetric     A function that aggregates a list of column values to a metric float
 		"""
 		metricUcn: str
-		providerUcn: str
+		implementationUcn: str
 		funColumnPairToNumber: Callable[[list, list], float]
 		funNumbersToMetric: Callable[[list], float]
 
-	providerExtensions = dict()
+	implementationExtensions = dict()
 
 
 
 	@classmethod
-	def getProviderUcns(cls) -> list:
+	def getImplementationUcns(cls) -> list:
 		"""
-		Get UCNs for specific providers.
+		Get UCNs for specific implementations.
 
-		:return: A list of supported specific providers
+		:return: A list of supported specific implementations
 		"""
-		return [value.providerUcn for _, value in cls.providerExtensions.items()]
+		return [value.implementationUcn for _, value in cls.implementationExtensions.items()]
 
 	@classmethod
 	def getMetricUcns(cls) -> list:
 		"""
-		Get UCNs for metrics offered by specific providers.
+		Get UCNs for metrics offered by specific implementations.
 
 		:return: A list of supported metrics
 		"""
-		return list(set([value.metricUcn for _, value in cls.providerExtensions.items()]))
+		return list(set([value.metricUcn for _, value in cls.implementationExtensions.items()]))
 
 	@classmethod
-	def addProviderExtension(cls, extension: ProviderExtension):
-		if extension.providerUcn in cls.providerExtensions:
-			raise RuntimeError("Trying to add extension with already existing provider UCN " + extension.providerUcn + ".")
+	def addImplementationExtension(cls, extension: ImplementationExtension):
+		if extension.implementationUcn in cls.implementationExtensions:
+			raise RuntimeError("Trying to add extension with already existing implementation UCN " + extension.implementationUcn + ".")
 
-		cls.providerExtensions[extension.providerUcn] = extension
+		cls.implementationExtensions[extension.implementationUcn] = extension
 
 	@classmethod
-	def getMetricUcnForProvider(cls, providerUcn : str):
+	def getMetricUcnForImplementation(cls, implementationUcn : str):
 
-		entry = cls.providerExtensions.get(providerUcn)
+		entry = cls.implementationExtensions.get(implementationUcn)
 
 		if entry is None:
 			return None
@@ -79,7 +79,7 @@ class GenericCSVMetricProvider(imetric.IMetricProvider):
 			return entry.metricUcn
 
 
-	def process(self, providerUcn : str, rootPath: str, params : dict, onlyCheck: bool = False, quiet: bool = False) -> float|None:
+	def process(self, implementationUcn : str, rootPath: str, params : dict, onlyCheck: bool = False, quiet: bool = False) -> float|None:
 		"""
 		Compute the metric on the specific parameters in the root path.
 
@@ -133,10 +133,10 @@ class GenericCSVMetricProvider(imetric.IMetricProvider):
 		else:
 			filePairs = list(zip(pathListA, pathListB))
 
-		if providerUcn not in self.providerExtensions:
-			raise RuntimeError("Input check expected provider with unknown UCN " + providerUcn + ". Aborting.")
+		if implementationUcn not in self.implementationExtensions:
+			raise RuntimeError("Input check expected implementation with unknown UCN " + implementationUcn + ". Aborting.")
 
-		provider = self.providerExtensions[providerUcn]
+		implementation = self.implementationExtensions[implementationUcn]
 
 		columnValues = []
 
@@ -159,10 +159,10 @@ class GenericCSVMetricProvider(imetric.IMetricProvider):
 					raise RuntimeError("Input check did not find column " + c + " in file " + str(pair[1]) + ". Aborting.")
 
 				if not onlyCheck:
-					columnValues.append(provider.funColumnPairToNumber(list(dfA[c]), list(dfB[c])))
+					columnValues.append(implementation.funColumnPairToNumber(list(dfA[c]), list(dfB[c])))
 
 		if not onlyCheck:
-			metric = provider.funNumbersToMetric(columnValues)
+			metric = implementation.funNumbersToMetric(columnValues)
 			return metric
 		else:
 			return None

@@ -52,7 +52,7 @@ The relevant parts of the QSQ file are:
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/RMSE",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["X1 (m)", "Y1 (m)"]
         }
@@ -71,7 +71,7 @@ The relevant parts of the QSQ file are:
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/FrechetInceptionDistance",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["Z1 (m)"]
         }
@@ -90,7 +90,7 @@ The relevant parts of the QSQ file are:
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/RMSE",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["Z1 (m)"]
         }

@@ -1,1 +1,1 @@
-from .genericcsv import GenericCSVMetricProvider
+from .genericcsv import GenericCSVMetricImplementation

@@ -1,12 +1,12 @@
 import abc
 
 
-class IMetricProvider(abc.ABC):
+class IMetricImplementation(abc.ABC):
 	@abc.abstractmethod
-	def process(self, providerUcn : str, rootPath: str, params: dict, onlyCheck: bool, quiet: bool) -> float|None:
+	def process(self, implementationUcn : str, rootPath: str, params: dict, onlyCheck: bool, quiet: bool) -> float|None:
 		"""
 		Calculate the applicable metric(s) on the input data
-		:param providerUcn: The UCN of the metric provider that shall be computed.
+		:param implementationUcn: The UCN of the metric implementation that shall be computed.
 		:param rootPath: The root path of the QSQ project
 		:param params: The JSON dictionary of parameters.
 		:param onlyCheck: Do not calculate metric, only check validity of input data
@@ -19,26 +19,26 @@ class IMetricProvider(abc.ABC):
 	@abc.abstractmethod
 	def getMetricUcns(cls) -> list:
 		"""
-		Provide a list of all metric UCNs that this metric provider offers
+		Provide a list of all metric UCNs that this metric implementation offers
 		:return: List of all metric UCNs
 		"""
 		pass
 
 	@classmethod
 	@abc.abstractmethod
-	def getProviderUcns(cls) -> list:
+	def getImplementationUcns(cls) -> list:
 		"""
-		Provide a list of all metric provider UCNs that this metric provider offers
-		:return: List of all metric provider UCNs
+		Provide a list of all metric implementation UCNs that this metric implementation offers
+		:return: List of all metric implementation UCNs
 		"""
 		pass
 
 	@classmethod
 	@abc.abstractmethod
-	def getMetricUcnForProvider(cls, providerUcn : str) -> str|None:
+	def getMetricUcnForImplementation(cls, implementationUcn : str) -> str | None:
 		"""
-		Provide the metric UCN that a provider with a given UCN offers
-		:param providerUcn: The UCN of the provider
-		:return: The UCN of the corresponding metric or None if provider not found
+		Provide the metric UCN that a implementation with a given UCN offers
+		:param implementationUcn: The UCN of the implementation
+		:return: The UCN of the corresponding metric or None if implementation not found
 		"""
 		pass

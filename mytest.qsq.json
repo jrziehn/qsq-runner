@@ -12,7 +12,7 @@
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/RMSE",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["X1 (m)", "Y1 (m)"]
         }
@@ -31,7 +31,7 @@
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/FrechetInceptionDistance",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["Z1 (m)"]
         }
@@ -50,15 +50,18 @@
     {
       "metric": {
         "ucn":"asam.net/qsq/metric/RMSE",
-        "provider" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
         "params": {
           "columnNames" : ["Z1 (m)"]
         }
       },
-      "measurement": {
-        "type": "NOOP"
+      "reference": {
+        "path": "inputA",
+        "type": "NOOP",
+        "hash": "abc"
       },
       "simulation": {
+        "path": "inputB",
         "type": "NOOP"
       },
       "result": {

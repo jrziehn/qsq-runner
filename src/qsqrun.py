@@ -1,7 +1,7 @@
 import argparse
 
 import qsq
-from qsq.gencsv import GenericCSVMetricProvider
+from qsq.gencsv import GenericCSVMetricImplementation
 
 
 def parse_args():
@@ -19,12 +19,13 @@ def parse_args():
 
 def main():
 	import qsq.gencsv.rmse
+	#import qsq.gencsv.absolute_difference
 
 	args = parse_args()
 
 	runner = qsq.Runner()
 
-	runner.registerProvider(metricProviderClass=GenericCSVMetricProvider)
+	runner.registerImplementation(metricImplementationClass=GenericCSVMetricImplementation)
 
 	runner.load(args.input)
 

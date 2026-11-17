@@ -1,6 +1,6 @@
 from . import genericcsv
 
-# This file shows how to extend the GenericCSVMetricProvider by a provider extension
+# This file shows how to extend the GenericCSVMetriImplementation by an implementation extension
 
 def rmseColumnPairToNumber(colA: list, colB: list):
 	import numpy as np
@@ -16,9 +16,9 @@ def rmseNumbersToMetric(colNumbers: list):
 	return np.sqrt(np.mean(colNumbers))
 
 
-genericcsv.GenericCSVMetricProvider.addProviderExtension(extension=genericcsv.GenericCSVMetricProvider.ProviderExtension(
+genericcsv.GenericCSVMetricImplementation.addImplementationExtension(extension=genericcsv.GenericCSVMetricImplementation.ImplementationExtension(
 	metricUcn="asam.net/qsq/metric/RMSE",
-	providerUcn="iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+	implementationUcn="iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
 	funColumnPairToNumber=rmseColumnPairToNumber,
 	funNumbersToMetric=rmseNumbersToMetric
 ))

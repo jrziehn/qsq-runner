@@ -13,7 +13,7 @@ class Runner:
 	def __init__(self):
 		self.data = None
 		self.folder = None
-		self.providers = dict()
+		self.implementations = dict()
 
 
 	def load(self, filename: str):
@@ -25,12 +25,12 @@ class Runner:
 		with open(filename) as jsonData:
 			self.data = json.load(jsonData)
 
-	def registerProvider(self, metricProviderClass):
+	def registerImplementation(self, metricImplementationClass):
 
-		providerUcns = metricProviderClass.getProviderUcns()
+		implementationUcns = metricImplementationClass.getImplementationUcns()
 
-		for u in providerUcns:
-			self.providers[u] = metricProviderClass
+		for u in implementationUcns:
+			self.implementations[u] = metricImplementationClass
 
 	def run(self, onlyCheck: bool = False, quiet: bool = False) -> list:
 
@@ -42,19 +42,19 @@ class Runner:
 		for comp in self.data["comparisons"]:
 
 			metricUcn = comp["metric"]["ucn"]
-			metricProviderUcn = comp["metric"]["provider"]
+			metricImplementationUcn = comp["metric"]["implementation"]
 			params = comp["metric"]["params"]
 			reported = comp["result"]["reportedQuantification"]
 			uncertainty = comp["result"]["uncertainty"]
 
-			if metricProviderUcn not in self.providers:
-				raise RuntimeError("Unknown metric provider UCN: " + metricProviderUcn)
+			if metricImplementationUcn not in self.implementations:
+				raise RuntimeError("Unknown metric implementation UCN: " + metricImplementationUcn)
 
-			MetricProviderClass = self.providers[metricProviderUcn]
+			MetricImplementationClass = self.implementations[metricImplementationUcn]
 
-			provider = MetricProviderClass()
+			implementation = MetricImplementationClass()
 
-			providedMetric = provider.getMetricUcnForProvider(metricProviderUcn)
+			providedMetric = implementation.getMetricUcnForImplementation(metricImplementationUcn)
 
 			result = Runner.Result()
 			result.reported = reported
@@ -62,10 +62,10 @@ class Runner:
 
 			if not providedMetric == metricUcn:
 				if not quiet:
-					warnings.warn("Metric provider " + metricProviderUcn + " does not provide metric " + metricUcn + ". Skipping comparison.")
+					warnings.warn("Metric implementation " + metricImplementationUcn + " does not provide metric " + metricUcn + ". Skipping comparison.")
 				result.value = None
 			else:
-				result.value = provider.process(providerUcn=metricProviderUcn, rootPath=self.folder, params=params, onlyCheck=onlyCheck, quiet=quiet)
+				result.value = implementation.process(implementationUcn=metricImplementationUcn, rootPath=self.folder, params=params, onlyCheck=onlyCheck, quiet=quiet)
 
 
 			results.append(result)
