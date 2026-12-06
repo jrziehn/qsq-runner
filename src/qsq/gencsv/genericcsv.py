@@ -1,12 +1,10 @@
 import dataclasses
 import os
-import warnings
 from pathlib import Path
 from typing import Callable
 
 import pandas as pd
 
-from .. import defs
 from .. import imetric
 
 
@@ -21,6 +19,14 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 	Attributes:
 		implementationExtensions A dictionary from implementation UCNs in the extensions to extension structs
 	"""
+
+	def __init__(self):
+		self.funWarn = None
+		self.funErr = None
+
+	def setMessageFunctions(self, funWarn: Callable[[str], None], funErr: Callable[[str], None]):
+		self.funWarn = funWarn
+		self.funErr = funErr
 
 	@dataclasses.dataclass
 	class ImplementationExtension:
@@ -40,8 +46,6 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		funNumbersToMetric: Callable[[list], float]
 
 	implementationExtensions = dict()
-
-
 
 	@classmethod
 	def getImplementationUcns(cls) -> list:
@@ -69,7 +73,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		cls.implementationExtensions[extension.implementationUcn] = extension
 
 	@classmethod
-	def getMetricUcnForImplementation(cls, implementationUcn : str):
+	def getMetricUcnForImplementation(cls, implementationUcn: str):
 
 		entry = cls.implementationExtensions.get(implementationUcn)
 
@@ -78,63 +82,85 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		else:
 			return entry.metricUcn
 
-
-	def process(self, implementationUcn : str, rootPath: str, params : dict, onlyCheck: bool = False, quiet: bool = False) -> float|None:
+	def process(self, implementationUcn: str, rootPath: str, referencePath: str, simulationPath: str, params: dict, onlyCheck: bool) -> float | None:
 		"""
-		Compute the metric on the specific parameters in the root path.
-
-		:param rootPath: The path in which the QSQ structure lies
-		:param params: The parameters in the JSON QSQ
-		:param onlyCheck: Do not compute a metric, only check requirements
-		:param quiet: Do not emit warnings or messages, only stop on exceptions
-		:return: The metric value
+		Calculate the applicable metric(s) on the input data
+		:param simulationPath: Path to the simulation data, relative to the root path
+		:param referencePath: Path to the reference data, relative to the root path
+		:param implementationUcn: The UCN of the metric implementation that shall be computed.
+		:param rootPath: The root path of the QSQ project
+		:param params: The JSON dictionary of parameters.
+		:param onlyCheck: Do not calculate metric, only check validity of input data
+		:return: The metric value, or None if onlyCheck is True
 		"""
 
 		columnNamesList = params["columnNames"]
 
-		pathListA = sorted(list(Path(os.path.join(rootPath, defs.INPUT_A_FOLDER_NAME)).glob('*.csv')))
-		pathListB = sorted(list(Path(os.path.join(rootPath, defs.INPUT_B_FOLDER_NAME)).glob('*.csv')))
+		fileMatching = params.get("matching")
 
-		filenameListA = [os.path.basename(x) for x in pathListA]
-		filenameListB = [os.path.basename(x) for x in pathListB]
+		if fileMatching is None:
+			self.funWarn("No comparison given, assuming compareAll")
+			fileMatching = "alphabetical_files"
 
-		intersection = set(filenameListA).intersection(set(filenameListB))
+		if fileMatching not in ["matching_files", "alphabetical_files", "all_files"]:
+			self.funErr("Invalid file matching parameter " + str(fileMatching) + " found, aborting.")
+			return None
+
+		pathListRef = sorted(list(Path(os.path.join(rootPath, referencePath)).glob('*.csv')))
+		pathListSim = sorted(list(Path(os.path.join(rootPath, simulationPath)).glob('*.csv')))
+
+		filenameListRef = [os.path.basename(x) for x in pathListRef]
+		filenameListSim = [os.path.basename(x) for x in pathListSim]
+
+		intersection = set(filenameListRef).intersection(set(filenameListSim))
 
 		lenIntersection = len(intersection)
-		lenListA = len(filenameListA)
-		lenListB = len(filenameListB)
+		lenListRef = len(filenameListRef)
+		lenListSim = len(filenameListSim)
 
-		if lenIntersection == lenListA and lenIntersection == lenListB:
-			# The same CSV files exist in both directories.
-			compareIntersection = True
-		elif lenIntersection == 0 and lenListA == lenListB:
-			# Disjoint filenames but same count
-			if not quiet:
-				warnings.warn("Input check found identical CSV counts and no matching filenames. Will compare in alphabetic order.", RuntimeWarning)
-			compareIntersection = False
-		elif lenIntersection > 0:
-			# Some matching filenames
-			if not quiet:
-				warnings.warn("Input check found some but not all matching filenames. Will only compare the matching filenames.", RuntimeWarning)
-			compareIntersection = True
+		if lenListRef == 0:
+			self.funErr("No CSV files in reference path. Aborting.")
+			return None
+
+		if lenListSim == 0:
+			self.funErr("No CSV files in simulation path. Aborting.")
+			return None
+
+		if fileMatching == "all_files":
+			if lenIntersection == lenListRef and lenIntersection == lenListSim:
+				# The same CSV files exist in both directories.
+				compareIntersection = True
+			else:
+				self.funErr("Comparison is " + fileMatching + ", but folders contain different files. Aborting.")
+				return None
+		elif fileMatching == "alphabetical_files":
+			if lenListRef == lenListSim:
+				compareIntersection = False
+			else:
+				self.funErr("Comparison is " + fileMatching + ", but folders contain different counts of files. Aborting.")
+				return None
 		else:
-			# Disjoint filenames, different numbers
-			raise RuntimeError("Input check found different numbers of CSV files and no matching names. Aborting.")
+			if lenIntersection > 0:
+				compareIntersection = True
+			else:
+				self.funErr("Comparison is " + fileMatching + ", but folders contain different counts of files. Aborting.")
+				return None
 
 		filePairs = []
 		if compareIntersection:
 
 			for filename in sorted(intersection):
 				# Reconstruct corresponding filenames in folder structure:
-				pathFileA = os.path.join(rootPath, defs.INPUT_A_FOLDER_NAME, filename)
-				pathFileB = os.path.join(rootPath, defs.INPUT_B_FOLDER_NAME, filename)
+				pathFileA = os.path.join(rootPath, referencePath, filename)
+				pathFileB = os.path.join(rootPath, simulationPath, filename)
 
 				filePairs.append((pathFileA, pathFileB))
 		else:
-			filePairs = list(zip(pathListA, pathListB))
+			filePairs = list(zip(pathListRef, pathListSim))
 
 		if implementationUcn not in self.implementationExtensions:
-			raise RuntimeError("Input check expected implementation with unknown UCN " + implementationUcn + ". Aborting.")
+			self.funErr("Input check expected implementation with unknown UCN " + implementationUcn + ". Aborting.")
+			return None
 
 		implementation = self.implementationExtensions[implementationUcn]
 
@@ -149,14 +175,17 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 			lengthB = dfB.shape[0]
 
 			if lengthA != lengthB:
-				raise RuntimeError("Input check found CSV files of different lengths:" + str(lengthA) + " vs. " + str(lengthB))
+				self.funErr("Input check found CSV files of different lengths:" + str(lengthA) + " vs. " + str(lengthB))
+				return None
 
 			for c in columnNamesList:
 
 				if c not in dfA:
-					raise RuntimeError("Input check did not find column " + c + " in file " + str(pair[0]) + ". Aborting.")
+					self.funErr("Input check did not find column " + c + " in file " + str(pair[0]) + ". Aborting.")
+					return None
 				if c not in dfB:
-					raise RuntimeError("Input check did not find column " + c + " in file " + str(pair[1]) + ". Aborting.")
+					self.funErr("Input check did not find column " + c + " in file " + str(pair[1]) + ". Aborting.")
+					return None
 
 				if not onlyCheck:
 					columnValues.append(implementation.funColumnPairToNumber(list(dfA[c]), list(dfB[c])))

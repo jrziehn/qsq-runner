@@ -1,2 +1,0 @@
-INPUT_A_FOLDER_NAME = 'inputA'
-INPUT_B_FOLDER_NAME = 'inputB'

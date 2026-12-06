@@ -1,0 +1,57 @@
+{
+    "metadata": {
+        "name": "Lidar detection comparison",
+        "description": "Comparison of simulated and recorded lidar detections of a target in a static scene.",
+        "qsqVersion": "1.0.0",
+        "copyrights": [
+            "\u00a9 2026 ASAM e.V."
+        ],
+        "license": "MPL-2.0",
+        "authors": [
+            "ASAM QSQ project"
+        ],
+        "creationDate": "20261106T101728Z",
+        "creationTool": "qsq-runner 0.1.0"
+    },
+    "comparisons": [
+        {
+            "principle": {
+                "standardReference": "https://www.dinmedia.de/en/technical-rule/din-sae-spec-91471/366011551",
+                "description": "Multi Domain Test of DIN SAE SPEC 91471 with a single static target at different sensor-to-target distances, angles, and target materials."
+            },
+            "reference": {
+                "preprocessing": "NOOP",
+                "path": "reference/",
+                "hash": "d9636cf9f8e1a4ad2fe5597e5bb4f2c4",
+                "hashAlgorithm": "md5"
+            },
+            "simulation": {
+                "preprocessing": "NOOP",
+                "path": "simulation/",
+                "hash": "f454148e3344909c415cdfa1458fc034",
+                "hashAlgorithm": "md5"
+            },
+            "metrics": [
+                {
+                    "ucn": "asam.net/qsq/metric/RMSE",
+                    "implementation": "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+                    "params": {
+                      "columnNames" : ["X1 (m)", "Y1 (m)"],
+                      "matching" : "alphabetical_files"
+                    },
+                    "acceptance": [
+                        {
+                            "threshold": 20,
+                            "operator": "less_equal",
+                            "absolute": true
+                        }
+                    ],
+                    "result": {
+                        "reportedQuantification": 0.05,
+                        "reportedUncertainty": 0.2
+                    }
+                }
+            ]
+        }
+    ]
+}
