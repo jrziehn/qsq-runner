@@ -1,0 +1,66 @@
+{
+    "metadata": {
+        "name": "Lidar detection comparison",
+        "description": "Comparison of simulated and recorded lidar detections of a target in a static scene.",
+        "qsqVersion": "1.0.0",
+        "copyrights": [
+            "\u00a9 2026 ASAM e.V."
+        ],
+        "license": "MPL-2.0",
+        "authors": [
+            "ASAM QSQ project"
+        ],
+        "creationDate": "20261106T101728Z",
+        "creationTool": "qsq-runner 0.1.0"
+    },
+    "comparisons": [
+        {
+            "principle": {
+                "standardReference": "https://www.dinmedia.de/en/technical-rule/din-sae-spec-91471/366011551",
+                "description": "Tests two point clouds on RMSE difference."
+            },
+            "reference": {
+                "preprocessing": "NOOP",
+                "path": "reference/",
+                "hashAlgorithm": "md5",
+                "hash": "d9636cf9f8e1a4ad2fe5597e5bb4f2c4",
+                "runnerVerified": true
+            },
+            "simulation": {
+                "preprocessing": "NOOP",
+                "path": "simulation/",
+                "hashAlgorithm": "md5",
+                "hash": "f454148e3344909c415cdfa1458fc034",
+                "runnerVerified": true
+            },
+            "metrics": [
+                {
+                    "ucn": "asam.net/qsq/metric/RMSE",
+                    "implementation": "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
+                    "params": {
+                        "columnNames": [
+                            "X1 (m)",
+                            "Y1 (m)"
+                        ],
+                        "matching": "alphabetical_files"
+                    },
+                    "acceptance": [
+                        {
+                            "threshold": 20,
+                            "operator": "less_equal",
+                            "absolute": true,
+                            "runnerCompareValue": 0.08223375544668866,
+                            "runnerVerified": true
+                        }
+                    ],
+                    "result": {
+                        "reportedQuantification": 0.08223375544668866,
+                        "reportedUncertainty": 0.01
+                    },
+                    "runnerValue": 0.08223375544668866,
+                    "runnerVerified": true
+                }
+            ]
+        }
+    ]
+}

@@ -12,7 +12,7 @@ class IMetricImplementation(abc.ABC):
 		pass
 
 	@abc.abstractmethod
-	def process(self, implementationUcn: str, rootPath: str, referencePath: str, simulationPath: str, params: dict, onlyCheck: bool, funWarn: Callable[[str], None], funErr: Callable[[str], None]) -> float | None:
+	def process(self, implementationUcn: str, rootPath: str, referencePath: str, simulationPath: str, params: dict, onlyCheck: bool) -> float | None:
 		"""
 		Calculate the applicable metric(s) on the input data
 		:param simulationPath: Path to the simulation data, relative to the root path
@@ -21,8 +21,6 @@ class IMetricImplementation(abc.ABC):
 		:param rootPath: The root path of the QSQ project
 		:param params: The JSON dictionary of parameters.
 		:param onlyCheck: Do not calculate metric, only check validity of input data
-		:param funErr: Function for emitting errors
-		:param funWarn: Function for emitting warnings
 		:return: The metric value, or None if onlyCheck is True
 		"""
 		pass

@@ -1,4 +1,4 @@
-# QSQ runner example implementation
+# ASAM QSQ runner example implementation
 
 This project provides a simple QSQ runner implementation.
 
@@ -7,120 +7,135 @@ Features:
 * CSV comparison functions can be user-extended to implement diverse metrics
 * Non-CSV metrics can also be extended
 * CLI for running QSQ files
+* Directory hashes calculated by `dirhash` according to the [dirhash](https://github.com/andhus/dirhash) standard
 
 Limitations:
 * No data source importers
-* Nothing beyond CSV
+* Nothing beyond CSV presently included
+* No verification of metadata or schema
 
-## Usage
+## Overview
 
 The main directory contains a sample QSQ project:
 
 ```
 /
-├─ inputA/
+├─ reference/
 │  ├─ 2026119_2112_38_OS1-128_122606005350.csv
-├─ inputB/
+├─ simulation/
 │  ├─ 2026119_2112_38_OS1-128_122606005350_Simulated.csv
-├─ mytest.qsq.json
+├─ example_BLANK.qsq.json
+├─ example.qsq.json
+├─ example_VER.qsq.json
 ```
 
-A call to `qsqrun.py -i ../mytest.qsq.json` will provide the following output:
+Out of these three `.qsq.json` files, a typical "shipped" QSQ project should only contain a file corresponding to `example.qsq.json`. The others represent supported stages in the QSQ work process that are not strictly part of the standard:
+
+* `example_BLANK.qsq.json`: An "unfinished" QSQ file (containing no file hashes or metric results), which the runner can turn into a fully-fledged, standard-compliant QSQ file.
+* `example.qsq.json`: The standard-compliant QSQ file, which represents a "report" or "claim" that the provider of a simulation or data would provide.
+* `example_VER.qsq.json`: A QSQ file with additional `runner*` keys stating the results of a run "in place". This file can be shipped as a report; however, these additional keys are not part of the standard.
+
+## Usage
+
+### Verify a given QSQ file
+
+This is the standard-compliant use case.
+
+A call to `qsqrun.py -i example.qsq.json -v -r -o example_VER.qsq.json` means:
+
+* Run the QSQ runner with...
+  * `-i`: input QSQ file: `example.qsq.json` 
+  * `-v`: verify that file
+  * `-r`: print a human-readable report to console
+  * `-o`: write the verification result to an "amended" JSON file
+
+This prints:
 
 ```
-==== Comparison 0 ====
-Metric result = 0.08223375544668866
-Reported = 0.05 +/- 0.02
-Status = FAIL
-
-
-==== Comparison 1 ====
-No result computed. Check log for details.
-
-
-==== Comparison 2 ====
-Metric result = 0.03863525033654871
-Reported = 0.02 +/- 0.02
-Status = PASS
+Info: Computing new runner results.
+Description: Comparison of simulated and recorded lidar detections of a target in a static scene.
+    Reference path: reference/
+    Simulation path: simulation/
+        Metric: asam.net/qsq/metric/RMSE
+        Implementation: iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV
+        Params: {'columnNames': ['X1 (m)', 'Y1 (m)'], 'matching': 'alphabetical_files'}
+        Metric value (reported): 0.08223375544668866
+        Metric value uncertainty (reported): 0
+        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0
+        Verified: True
+            Acceptance criterion: 0.08223375544668866 [less_equal] 20
+            Accepted: True
 ```
 
-The relevant parts of the QSQ file are:
 
+### Create a fully-fledged QSQ file from a blank template
+
+This use case takes an unfinished QSQ file (not standard-compliant) and calculates the missing values to provide a full claim.
+
+A call to `qsqrun.py -i example_BLANK.qsq.json -r -p -o example.qsq.json` means:
+
+* Run the QSQ runner with...
+  * `-i`: input (unfinished) QSQ file: `example_BLANK.qsq.json`
+  * `-r`: print a human-readable report to console
+  * `-p`: prepare a full QSQ file
+  * `-o`: write the full QSQ file to the JSON
+
+This prints:
+
+```
+Info: Computing new runner results.
+Description: Comparison of simulated and recorded lidar detections of a target in a static scene.
+    Reference path: reference/
+    Simulation path: simulation/
+        Metric: asam.net/qsq/metric/RMSE
+        Implementation: iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV
+        Params: {'columnNames': ['X1 (m)', 'Y1 (m)'], 'matching': 'alphabetical_files'}
+        Metric value (reported): 0.08223375544668866
+        Metric value uncertainty (reported): None
+```
+
+**Important**: This stores "None" as uncertainty for the metric result. Uncertainty must therefore be overwritten by the provider of the QSQ file, based on their assumptions or expertise. Not explicitly setting an uncertainty will be considered as zero uncertainty and will break already on numerical variations.
+
+The provided `example.qsq.json` file already contains a suitable manual update, replacing...
 ```json
-{
-  "comparisons": [
-    {
-      "metric": {
-        "ucn":"asam.net/qsq/metric/RMSE",
-        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
-        "params": {
-          "columnNames" : ["X1 (m)", "Y1 (m)"]
-        }
-      },
-      "measurement": {
-        "type": "NOOP"
-      },
-      "simulation": {
-        "type": "NOOP"
-      },
-      "result": {
-        "reportedQuantification": 0.05,
-        "uncertainty": 0.02
-      }
-    },
-    {
-      "metric": {
-        "ucn":"asam.net/qsq/metric/FrechetInceptionDistance",
-        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
-        "params": {
-          "columnNames" : ["Z1 (m)"]
-        }
-      },
-      "measurement": {
-        "type": "NOOP"
-      },
-      "simulation": {
-        "type": "NOOP"
-      },
-      "result": {
-        "reportedQuantification": 0.03,
-        "uncertainty": 0.02
-      }
-    },
-    {
-      "metric": {
-        "ucn":"asam.net/qsq/metric/RMSE",
-        "implementation" : "iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV",
-        "params": {
-          "columnNames" : ["Z1 (m)"]
-        }
-      },
-      "measurement": {
-        "type": "NOOP"
-      },
-      "simulation": {
-        "type": "NOOP"
-      },
-      "result": {
-        "reportedQuantification": 0.02,
-        "uncertainty": 0.02
-      }
-    }
-  ]
-}
+"reportedUncertainty": null
+```
+by
+```json
+"reportedUncertainty": 0.01
 ```
 
+### Check a given QSQ file
 
+The runner can also check a provided QSQ file without running computations, and print a human-readable report.
 
-The following happens:
+A call to `qsqrun.py -i example_VER.qsq.json -r` means:
 
-* The runner finds that it does not have to download / create / ... the input data. It is already lying in the folders indicated by "no-op".
+* Run the QSQ runner with...
+  * `-i`: input (amended) QSQ file: `example_VER.qsq.json`
+  * `-r`: print a human-readable report to console
+  * No other parameters: Do not compute our output anything else.
 
-* The runner finds that it must apply the function `"iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV"` to the folder for each comparison.
+This prints:
 
-* This implements the (theoretical) concept of the metric of unique class name (UCN) `"asam.net/qsq/metric/RMSE"` (which could also be applied to non-CSV files). It will check whether the possibly highly domain-specific implementations actually provide this RMSE principle. If not (comparison case #1, where it is claimed that this function provides Frechet Inception Distance), an error is raised.
+```
+Info: Rendering state of input file.
+Description: Comparison of simulated and recorded lidar detections of a target in a static scene.
+    Reference path: reference/
+    Simulation path: simulation/
+        Metric: asam.net/qsq/metric/RMSE
+        Implementation: iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV
+        Params: {'columnNames': ['X1 (m)', 'Y1 (m)'], 'matching': 'alphabetical_files'}
+        Metric value (reported): 0.08223375544668866
+        Metric value uncertainty (reported): 0
+        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0
+        Verified: True
+            Acceptance criterion: 0.08223375544668866 [less_equal] 20
+            Accepted: True
+```
 
-* The runner finds that the same number of files exist but with non-matching names. It therefore assumes that the files must be matched alphabetically, to support filenames that end on "_simulated.csv" or something.
+Note that, as stated in the first line, this runs no new metric calculations - it only outputs the results of previous runs, checks hashes and checks validity of input files for the metric.
 
+### Additional parameters
 
-
+* `-q`: Quiet, mutes warnings and errors from console output

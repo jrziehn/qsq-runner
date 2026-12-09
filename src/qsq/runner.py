@@ -1,24 +1,40 @@
 import json
 import os
+from contextlib import contextmanager
+
 import dirhash
 
 
 class Runner:
-	class IndentationHelper:
-		def __init__(self, owner, indent: int = 1):
-			self.owner = owner
-			self.indent = indent
-			self.owner.reportIndent += self.indent
-
-		def __del__(self):
-			self.owner.reportIndent -= self.indent
-
 	def __init__(self, verbose: bool):
 		self.data = None
 		self.rootPath = None
 		self.implementations = dict()
 		self.verbose = verbose
 		self.reportIndent = 0
+
+	@contextmanager
+	def indented(self, n: int = 1):
+		self.reportIndent += n
+		try:
+			yield
+		finally:
+			self.reportIndent -= n
+
+	@classmethod
+	def stripRunnerKeys(cls, node):
+		didDelete = False
+		if isinstance(node, dict):
+			for key in [k for k in node if k.startswith("runner")]:
+				didDelete = True
+				del node[key]
+			for value in node.values():
+				didDelete |= cls.stripRunnerKeys(value)
+		elif isinstance(node, list):
+			for item in node:
+				didDelete |= cls.stripRunnerKeys(item)
+
+		return didDelete
 
 	def load(self, filename: str):
 
@@ -29,7 +45,7 @@ class Runner:
 		with open(filename) as jsonData:
 			self.data = json.load(jsonData)
 
-	def printError(self, string: str, warning: bool = False):
+	def printError(self, string: str):
 		if self.verbose:
 			print("ERROR: " + string)
 
@@ -47,7 +63,7 @@ class Runner:
 		for u in implementationUcns:
 			self.implementations[u] = metricImplementationClass
 
-	def checkFolderInfo(self, rootType: str, folderInfo: dict) -> bool:
+	def checkFolderInfo(self, rootType: str, folderInfo: dict, prepare : bool) -> bool:
 
 		baseWarningString = "Checking input " + rootType + ": "
 
@@ -72,34 +88,54 @@ class Runner:
 		reportedHash = folderInfo.get("hash")
 		hashAlgorithm = folderInfo.get("hashAlgorithm")
 
-		if reportedHash:
+		if prepare:
 			if hashAlgorithm:
 				calculatedHash = dirhash.dirhash(fullPath, hashAlgorithm)
+				folderInfo["hash"] = calculatedHash
+			else:
+				self.printWarning("No hash function given during preparation, will not calculate hashes.")
+		else:
+			if reportedHash:
+				if hashAlgorithm:
+					calculatedHash = dirhash.dirhash(fullPath, hashAlgorithm)
 
-				if calculatedHash != reportedHash:
+					if calculatedHash.lower() != reportedHash.lower():
+						folderInfo["runnerVerified"] = False
+						folderInfo["runnerVerifiedInfo"] = "Hash mismatch, calculated " + calculatedHash
+
+						self.printError(baseWarningString + "Mismatch in hashes, reported " + reportedHash + ", calculated " + calculatedHash + ".")
+						return False
+				else:
 					folderInfo["runnerVerified"] = False
-					folderInfo["runnerVerifiedInfo"] = "Hash mismatch, calculated " + calculatedHash
-
-					self.printError(baseWarningString + "Mismatch in hashes, reported " + reportedHash + ", calculated " + calculatedHash + ".")
+					folderInfo["runnerVerifiedInfo"] = "Found hash, but no hash algorithm."
+					self.printError(baseWarningString + "Found hash, but no hash algorithm.")
 					return False
 			else:
 				folderInfo["runnerVerified"] = False
-				folderInfo["runnerVerifiedInfo"] = "Found hash, but no hash algorith."
-				self.printError(baseWarningString + "Found hash, but no hash algorithm.")
-				return False
-		else:
-			folderInfo["runnerVerified"] = False
-			folderInfo["runnerVerifiedInfo"] = "No hash given, cannot verify data validity."
-			self.printWarning(baseWarningString + "No hash given, cannot verify data validity.")
-			return True
+				folderInfo["runnerVerifiedInfo"] = "No hash given, cannot verify data validity."
+				self.printWarning(baseWarningString + "No hash given, cannot verify data validity.")
+				return True
 
-		folderInfo["runnerVerified"] = True
+			folderInfo["runnerVerified"] = True
 		return True
 
-	def run(self, compute: bool = True, report: bool = False) -> None:
+	def run(self, verify: bool = True, report: bool = False, prepare: bool = False) -> None:
+
+		compute = verify or prepare
+
+		if report:
+			if compute:
+				self.printReport("Info", "Computing new runner results.")
+			else:
+				self.printReport("Info", "Rendering state of input file.")
 
 		if self.data is None:
 			raise RuntimeError("No valid input data loaded.")
+
+		if compute:
+			didDelete = self.stripRunnerKeys(self.data)
+			if didDelete:
+				self.printWarning("Found previous runner* keys in input file. Those keys were deleted in the run and will not be carried to the output JSON. New keys will be calculated in this run.")
 
 		description = self.data["metadata"]["description"]
 
@@ -108,138 +144,180 @@ class Runner:
 
 		for comp in self.data["comparisons"]:
 
-			_ = self.IndentationHelper(self)
+			with self.indented():
 
-			reference = comp.get("reference")
+				reference = comp.get("reference")
 
-			if reference is None:
-				raise RuntimeError("No reference data given.")
+				if reference is None:
+					raise RuntimeError("No reference data given.")
 
-			simulation = comp.get("simulation")
+				simulation = comp.get("simulation")
 
-			if simulation is None:
-				raise RuntimeError("No simulation data given.")
+				if simulation is None:
+					raise RuntimeError("No simulation data given.")
 
-			if reference["preprocessing"] != "NOOP" or simulation["preprocessing"] != "NOOP":
-				self.printWarning("Unknown preprocessing type " + str(reference["preprocessing"]) + ". Currently only NOOP is supported. Skipping comparison.")
-				continue
-
-			folderOkay = self.checkFolderInfo(rootType="reference", folderInfo=reference)
-
-			if not folderOkay:
-				self.printError("Skipping comparison.")
-				continue
-
-			folderOkay = self.checkFolderInfo(rootType="simulation", folderInfo=simulation)
-
-			if not folderOkay:
-				self.printError("Skipping comparison.")
-				continue
-
-			referencePath = reference["path"]
-			simulationPath = simulation["path"]
-
-			if report:
-				self.printReport("Reference path", referencePath)
-				self.printReport("Simulation path", simulationPath)
-
-			for metric in comp["metrics"]:
-				_ = self.IndentationHelper(self)
-
-				metricUcn = metric["ucn"]
-				metricImplementationUcn = metric["implementation"]
-				params = metric["params"]
-				reported = metric["result"]["reportedQuantification"]
-				reportedUncertainty = metric["result"]["reportedUncertainty"]
-				acceptance = metric["acceptance"]
-
-				if report:
-					self.printReport("Metric", metricUcn)
-					self.printReport("Implementation", metricImplementationUcn)
-					self.printReport("Params", params)
-
-				if metricImplementationUcn not in self.implementations:
-					self.printError("Unknown metric implementation UCN: " + metricImplementationUcn)
+				if reference["preprocessing"] != "NOOP" or simulation["preprocessing"] != "NOOP":
+					self.printWarning("Unknown preprocessing type " + str(reference["preprocessing"]) + ". Currently only NOOP is supported. Skipping comparison.")
 					continue
 
-				MetricImplementationClass = self.implementations[metricImplementationUcn]
+				folderOkay = self.checkFolderInfo(rootType="reference", folderInfo=reference, prepare=prepare)
 
-				implementation = MetricImplementationClass()
-				implementation.setMessageFunctions(funWarn=self.printWarning, funErr=self.printError)
+				if not folderOkay:
+					self.printError("Skipping comparison.")
+					continue
 
-				providedMetric = implementation.getMetricUcnForImplementation(metricImplementationUcn)
+				folderOkay = self.checkFolderInfo(rootType="simulation", folderInfo=simulation, prepare=prepare)
 
-				if not providedMetric == metricUcn:
-					self.printWarning("Metric implementation " + metricImplementationUcn + " does not provide metric " + metricUcn + ". Skipping comparison.")
-					resultValue = None
-				else:
-					resultValue = implementation.process(implementationUcn=metricImplementationUcn, rootPath=self.rootPath, simulationPath=simulationPath, referencePath=referencePath, params=params, onlyCheck=not compute)
+				if not folderOkay:
+					self.printError("Skipping comparison.")
+					continue
 
-				if compute:
-					if resultValue is None:
-						metric["runnerValue"] = None
-						metric["runnerVerified"] = False
-					else:
-						metric["runnerValue"] = float(resultValue)
-						# Explicit conversion to bool required in case of np.bool etc.
-						metric["runnerVerified"] = bool(abs(resultValue - reported) <= reportedUncertainty)
+				referencePath = reference["path"]
+				simulationPath = simulation["path"]
 
 				if report:
-					runnerMetricValue = metric["runnerValue"]
-					runnerVerified = metric["runnerVerified"]
+					self.printReport("Reference path", referencePath)
+					self.printReport("Simulation path", simulationPath)
 
-					self.printReport("Metric value", str(runnerMetricValue))
-					self.printReport("Metric report check", "abs( " + str(runnerMetricValue) + " - " + str(reported) + ") [less_equal] " + str(reportedUncertainty))
-					self.printReport("Verified", runnerVerified)
+				for metric in comp["metrics"]:
 
-				if metric.get("runnerValue") is not None and acceptance is not None:
-					for acc in acceptance:
-						_ = self.IndentationHelper(self)
-						threshold = acc["threshold"]
-						operator = acc["operator"]
-						absolute = acc.get("absolute")
+					with self.indented():
 
-						if compute:
-
-							if absolute is None or absolute not in [True, False]:
-								self.printWarning("Acceptance criterion has invalid value for 'absolute', assuming false.")
-								absolute = False
-
-							if absolute:
-								compareValue = abs(resultValue)
-							else:
-								compareValue = resultValue
-
-							acc["runnerCompareValue"] = compareValue
-
-							if operator == "equal":
-								accept = compareValue == threshold
-							elif operator == "less_equal":
-								accept = compareValue <= threshold
-							elif operator == "greater_equal":
-								accept = compareValue >= threshold
-							elif operator == "less":
-								accept = compareValue < threshold
-							elif operator == "greater":
-								accept = compareValue > threshold
-							elif operator == "unequal":
-								accept = compareValue != threshold
-							else:
-								self.printError("Unknown acceptance operator " + str(operator))
-								continue
-
-							if accept:
-								acc["runnerVerified"] = True
-							else:
-								acc["runnerVerified"] = False
+						metricUcn = metric["ucn"]
+						metricImplementationUcn = metric["implementation"]
+						params = metric["params"]
 
 						if report:
+							self.printReport("Metric", metricUcn)
+							self.printReport("Implementation", metricImplementationUcn)
+							self.printReport("Params", params)
 
-							if acc.get("runnerCompareValue") is None or acc.get("runnerVerified") is None:
-								continue
+						result = metric.get("result")
 
-							runnerCompareValue = acc["runnerCompareValue"]
-							runnerVerified = acc["runnerVerified"]
+						if result is None and prepare:
+							metric["result"] = dict()
+							result = metric["result"]
+							reported = None
+							reportedUncertainty = None
+						elif result is None and not prepare:
+							self.printWarning("No result provided and not running in 'prepare' mode. Skipping.")
+							continue
+						else:
+							reported = result.get("reportedQuantification")
+							reportedUncertainty = result.get("reportedUncertainty")
 
-							self.printReport("Acceptance criterion", str(runnerCompareValue) + " [" + operator + "] " + str(threshold))
-							self.printReport("Accepted", runnerVerified)
+						if reportedUncertainty is None:
+							reportedUncertainty = 0
+
+						acceptance = metric["acceptance"]
+
+						if metricImplementationUcn not in self.implementations:
+							self.printError("Unknown metric implementation UCN: " + metricImplementationUcn)
+							continue
+
+						MetricImplementationClass = self.implementations[metricImplementationUcn]
+
+						implementation = MetricImplementationClass()
+						implementation.setMessageFunctions(funWarn=self.printWarning, funErr=self.printError)
+
+						providedMetric = implementation.getMetricUcnForImplementation(metricImplementationUcn)
+
+						if not providedMetric == metricUcn:
+							self.printWarning("Metric implementation " + metricImplementationUcn + " does not provide metric " + metricUcn + ". Skipping comparison.")
+							resultValue = None
+						else:
+							resultValue = implementation.process(implementationUcn=metricImplementationUcn,
+																 rootPath=self.rootPath,
+																 simulationPath=simulationPath,
+																 referencePath=referencePath,
+																 params=params,
+																 onlyCheck=not compute)
+
+						if verify:
+							if resultValue is None:
+								metric["runnerValue"] = None
+								metric["runnerVerified"] = False
+								metric["runnerVerifiedInfo"] = "Invalid metric value calculated by runner."
+							else:
+								metric["runnerValue"] = float(resultValue)
+								# Explicit conversion to bool required in case of np.bool etc.
+								if reported is None:
+									metric["runnerVerified"] = False
+									metric["runnerVerifiedInfo"] = "No reported value provided."
+								else:
+									metric["runnerVerified"] = bool(abs(resultValue - reported) <= reportedUncertainty)
+						elif prepare:
+							if resultValue is None:
+								reported = None
+								reportedUncertainty = None
+								result["reportedQuantification"] = reported
+								result["reportedUncertainty"] = reportedUncertainty
+							else:
+								reported = float(resultValue)
+								reportedUncertainty = None
+								result["reportedQuantification"] = reported
+								result["reportedUncertainty"] = reportedUncertainty
+
+						if report:
+							self.printReport("Metric value (reported)", str(reported))
+							self.printReport("Metric value uncertainty (reported)", str(reportedUncertainty))
+
+							runnerMetricValue = metric.get("runnerValue")
+
+							if runnerMetricValue is not None:
+								runnerVerified = metric.get("runnerVerified")
+								self.printReport("Metric report check", "abs( " + str(runnerMetricValue) + " - " + str(reported) + ") [less_equal] " + str(reportedUncertainty))
+								self.printReport("Verified", runnerVerified)
+
+						if metric.get("runnerValue") is not None and acceptance is not None:
+							for acc in acceptance:
+
+								with self.indented():
+
+									threshold = acc["threshold"]
+									operator = acc["operator"]
+									absolute = acc.get("absolute")
+
+									if compute:
+										if absolute is None or absolute not in [True, False]:
+											self.printWarning("Acceptance criterion has invalid value for 'absolute', assuming false.")
+											absolute = False
+
+										if absolute:
+											compareValue = abs(resultValue)
+										else:
+											compareValue = resultValue
+
+										acc["runnerCompareValue"] = compareValue
+
+										if operator == "equal":
+											accept = compareValue == threshold
+										elif operator == "less_equal":
+											accept = compareValue <= threshold
+										elif operator == "greater_equal":
+											accept = compareValue >= threshold
+										elif operator == "less":
+											accept = compareValue < threshold
+										elif operator == "greater":
+											accept = compareValue > threshold
+										elif operator == "unequal":
+											accept = compareValue != threshold
+										else:
+											self.printError("Unknown acceptance operator " + str(operator))
+											continue
+
+										if accept:
+											acc["runnerVerified"] = True
+										else:
+											acc["runnerVerified"] = False
+
+									if report:
+
+										if acc.get("runnerCompareValue") is None or acc.get("runnerVerified") is None:
+											continue
+
+										runnerCompareValue = acc["runnerCompareValue"]
+										runnerVerified = acc["runnerVerified"]
+
+										self.printReport("Acceptance criterion", str(runnerCompareValue) + " [" + operator + "] " + str(threshold))
+										self.printReport("Accepted", runnerVerified)

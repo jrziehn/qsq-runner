@@ -99,7 +99,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		fileMatching = params.get("matching")
 
 		if fileMatching is None:
-			self.funWarn("No comparison given, assuming compareAll")
+			self.funWarn("No comparison given, assuming alphabetical_files")
 			fileMatching = "alphabetical_files"
 
 		if fileMatching not in ["matching_files", "alphabetical_files", "all_files"]:
@@ -143,7 +143,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 			if lenIntersection > 0:
 				compareIntersection = True
 			else:
-				self.funErr("Comparison is " + fileMatching + ", but folders contain different counts of files. Aborting.")
+				self.funErr("Comparison is " + fileMatching + ", but folders contain no matching files. Aborting.")
 				return None
 
 		filePairs = []
