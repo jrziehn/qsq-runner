@@ -1,6 +1,6 @@
 [project]
 name = "qsqrunner"
-version = "0.1.2"
+version = "0.1.3"
 authors = [
   { name="Jens Ziehn", email="jens.ziehn@iosb.fraunhofer.de" },
   { name="Jonas Freyer", email="jonas.freyer@kit.edu" },
@@ -26,6 +26,13 @@ license-files = ["LICEN[CS]E*"]
 [build-system]
 requires = ["hatchling >= 1.26"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src",
+  "/README.md",
+  "/LICENSE",
+]
 
 [project.urls]
 Homepage = "https://www.asam.net/conferences-events/detail/asam-qsq/"

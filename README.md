@@ -168,3 +168,7 @@ print(runner.data)
 ```
 
 This prints both the report to the console, and the resulting dictionary structure.
+
+## Related
+
+* ✨ QSQ agentic AI workflow (Jonas Freyer): https://github.com/JMFIPEK/qsq-agent - Allows to prepare structured QSQ projects from unstructured data.  
