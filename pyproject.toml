@@ -1,6 +1,6 @@
 [project]
 name = "qsqrunner"
-version = "0.1.1"
+version = "0.1.2"
 authors = [
   { name="Jens Ziehn", email="jens.ziehn@iosb.fraunhofer.de" },
   { name="Jonas Freyer", email="jonas.freyer@kit.edu" },

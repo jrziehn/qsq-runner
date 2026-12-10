@@ -39,7 +39,7 @@ Out of these three `.qsq.json` files, a typical "shipped" QSQ project should onl
 
 ### Installation
 
-Install from the [PyPI qsqrunner project](https://test.pypi.org/project/qsqrunner/) via
+Install from the [PyPI qsqrunner project](https://pypi.org/project/qsqrunner/) via
 
 ```
 pip install qsqrunner
