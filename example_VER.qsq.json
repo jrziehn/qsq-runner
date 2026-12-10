@@ -4,14 +4,14 @@
         "description": "Comparison of simulated and recorded lidar detections of a target in a static scene.",
         "qsqVersion": "1.0.0",
         "copyrights": [
-            "\u00a9 2026 ASAM e.V."
+            "\u00a9 2026 ASAM QSQ project"
         ],
-        "license": "MPL-2.0",
+        "license": "MIT",
         "authors": [
             "ASAM QSQ project"
         ],
-        "creationDate": "20261106T101728Z",
-        "creationTool": "qsq-runner 0.1.0"
+        "creationDate": "2026-12-10T18:09:07.612190",
+        "creationTool": "qsqrunner"
     },
     "comparisons": [
         {

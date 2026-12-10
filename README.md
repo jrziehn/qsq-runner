@@ -1,6 +1,6 @@
 # ASAM QSQ runner example implementation
 
-This project provides a simple QSQ runner implementation.
+This project provides a simple QSQ runner implementation for the [ASAM QSQ](https://www.asam.net/conferences-events/detail/asam-qsq/) standard.
 
 Features:
 * CSV file-based comparisons
@@ -37,11 +37,20 @@ Out of these three `.qsq.json` files, a typical "shipped" QSQ project should onl
 
 ## Usage
 
-### Verify a given QSQ file
+### Installation
+
+Install from the [PyPI qsqrunner project](https://test.pypi.org/project/qsqrunner/) via
+
+```
+pip install qsqrunner
+```
+
+### Command line interface
+#### Verify a given QSQ file
 
 This is the standard-compliant use case.
 
-A call to `qsqrun.py -i example.qsq.json -v -r -o example_VER.qsq.json` means:
+A call to `qsqrunner -i example.qsq.json -v -r -o example_VER.qsq.json` means:
 
 * Run the QSQ runner with...
   * `-i`: input QSQ file: `example.qsq.json` 
@@ -68,11 +77,11 @@ Description: Comparison of simulated and recorded lidar detections of a target i
 ```
 
 
-### Create a fully-fledged QSQ file from a blank template
+#### Create a fully-fledged QSQ file from a blank template
 
 This use case takes an unfinished QSQ file (not standard-compliant) and calculates the missing values to provide a full claim.
 
-A call to `qsqrun.py -i example_BLANK.qsq.json -r -p -o example.qsq.json` means:
+A call to `qsqrunner -i example_BLANK.qsq.json -r -p -o example.qsq.json` means:
 
 * Run the QSQ runner with...
   * `-i`: input (unfinished) QSQ file: `example_BLANK.qsq.json`
@@ -105,11 +114,11 @@ by
 "reportedUncertainty": 0.01
 ```
 
-### Check a given QSQ file
+#### Check a given QSQ file
 
 The runner can also check a provided QSQ file without running metric computations (hashes are still calculated), and print a human-readable report.
 
-A call to `qsqrun.py -i example_VER.qsq.json -r` means:
+A call to `qsqrunner -i example_VER.qsq.json -r` means:
 
 * Run the QSQ runner with...
   * `-i`: input (amended) QSQ file: `example_VER.qsq.json`
@@ -136,6 +145,26 @@ Description: Comparison of simulated and recorded lidar detections of a target i
 
 Note that, as stated in the first line, this runs no new metric calculations - it only outputs the results of previous runs, checks hashes and checks validity of input files for the metric.
 
-### Additional parameters
+#### Additional parameters
 
 * `-q`: Quiet, mutes warnings and errors from console output
+### Library
+
+The package can also be used as a library. The following code provides a simple example:
+
+```python
+import qsqrunner
+from qsqrunner.gencsv import GenericCSVMetricImplementation
+
+runner = qsqrunner.Runner(verbose=True)
+
+runner.registerImplementation(metricImplementationClass=GenericCSVMetricImplementation)
+
+runner.load("example.qsq.json")
+
+runner.run(verify=True, report=True, prepare=False, calculateHashes=True)
+
+print(runner.data)
+```
+
+This prints both the report to the console, and the resulting dictionary structure.

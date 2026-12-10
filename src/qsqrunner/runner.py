@@ -1,12 +1,14 @@
+import importlib.metadata
 import json
 import os
 from contextlib import contextmanager
 import inspect
+import datetime
 from typing import Iterator
 
 import dirhash
 
-from qsq import imetric
+from qsqrunner import imetric
 
 
 class Runner:
@@ -110,7 +112,7 @@ class Runner:
 		for u in metricImplementationClass.getImplementationUcns():
 			self.implementations[u] = metricImplementationClass
 
-	def checkFolderInfo(self, rootType: str, folderInfo: dict, prepare : bool) -> bool:
+	def checkFolderInfo(self, rootType: str, folderInfo: dict, calculateHashes : bool, prepare : bool) -> bool:
 		"""
 		Checks a folder information JSON dictionary (specifically either the "simulation" or the "reference" structures in QSQ) for validity.
 
@@ -123,9 +125,13 @@ class Runner:
 
 		:param rootType: "simulation" or "reference". Used for reporting only.
 		:param folderInfo: The folder information dictionary
-		:param prepare: If True, calculated hashes are not used for checking against reported hashes, but are used to *define* reported hashes.
+		:param calculateHashes: If True, hashes are calculated.
+		:param prepare: If True, calculated hashes are not used for checking against reported hashes, but are used to *define* reported hashes. Assumes calculateHashes==True.
 		:return: True iff no breaking issues were found and the calculation can continue. This includes cases when no hash is provided, but excludes cases when the hash is given and failed verification.
 		"""
+
+		if prepare and not calculateHashes:
+			raise AssertionError("checkFolderInfo called to 'prepare' without 'calculateHashes'. This would have no effect.")
 
 		baseWarningString = "Checking input " + rootType + ": "
 
@@ -157,37 +163,39 @@ class Runner:
 			else:
 				self.printWarning("No hash function given during preparation, will not calculate hashes.")
 		else:
-			if reportedHash:
-				if hashAlgorithm:
-					calculatedHash = dirhash.dirhash(fullPath, hashAlgorithm)
+			if calculateHashes:
+				if reportedHash:
+					if hashAlgorithm:
+						calculatedHash = dirhash.dirhash(fullPath, hashAlgorithm)
 
-					if calculatedHash.lower() != reportedHash.lower():
+						if calculatedHash.lower() != reportedHash.lower():
+							folderInfo["runnerVerified"] = False
+							folderInfo["runnerVerifiedInfo"] = "Hash mismatch, calculated " + calculatedHash
+
+							self.printError(baseWarningString + "Mismatch in hashes, reported " + reportedHash + ", calculated " + calculatedHash + ".")
+							return False
+					else:
 						folderInfo["runnerVerified"] = False
-						folderInfo["runnerVerifiedInfo"] = "Hash mismatch, calculated " + calculatedHash
-
-						self.printError(baseWarningString + "Mismatch in hashes, reported " + reportedHash + ", calculated " + calculatedHash + ".")
+						folderInfo["runnerVerifiedInfo"] = "Found hash, but no hash algorithm."
+						self.printError(baseWarningString + "Found hash, but no hash algorithm.")
 						return False
 				else:
 					folderInfo["runnerVerified"] = False
-					folderInfo["runnerVerifiedInfo"] = "Found hash, but no hash algorithm."
-					self.printError(baseWarningString + "Found hash, but no hash algorithm.")
-					return False
-			else:
-				folderInfo["runnerVerified"] = False
-				folderInfo["runnerVerifiedInfo"] = "No hash given, cannot verify data validity."
-				self.printWarning(baseWarningString + "No hash given, cannot verify data validity.")
-				return True
+					folderInfo["runnerVerifiedInfo"] = "No hash given, cannot verify data validity."
+					self.printWarning(baseWarningString + "No hash given, cannot verify data validity.")
+					return True
 
-			folderInfo["runnerVerified"] = True
+				folderInfo["runnerVerified"] = True
 		return True
 
-	def run(self, verify: bool = True, report: bool = False, prepare: bool = False) -> None:
+	def run(self, verify: bool = True, report: bool = False, prepare: bool = False, calculateHashes : bool = True) -> None:
 		"""
 		Run the runner.
 
 		:param verify: If True, expect input to contain reported claims and verify these claims in the run.
 		:param report: If True, print report data to the console.
 		:param prepare: If True, expect input to NOT contain reported claims - use the run to establish these.
+		:param calculateHashes: If True, calculates the hashes of data folders.
 		"""
 
 		compute = verify or prepare
@@ -206,7 +214,20 @@ class Runner:
 			if didDelete:
 				self.printWarning("Found previous runner* keys in input file. Those keys were deleted in the run and will not be carried to the output JSON. New keys will be calculated in this run.")
 
-		description = self.data["metadata"]["description"]
+		if "metadata" not in self.data:
+			self.data["metadata"] = dict()
+
+		metadata = self.data["metadata"]
+
+		if compute:
+			try:
+				metadata["creationTool"] = "qsqrunner " + importlib.metadata.version("qsqrunner")
+			except importlib.metadata.PackageNotFoundError:
+				metadata["creationTool"] = "qsqrunner"
+				
+			metadata["creationDate"] = datetime.datetime.now().isoformat()
+
+		description = metadata.get("description")
 
 		if report:
 			self.printReport("Description", description)
@@ -229,13 +250,13 @@ class Runner:
 					self.printWarning("Unknown preprocessing type " + str(reference["preprocessing"]) + ". Currently only NOOP is supported. Skipping comparison.")
 					continue
 
-				folderOkay = self.checkFolderInfo(rootType="reference", folderInfo=reference, prepare=prepare)
+				folderOkay = self.checkFolderInfo(rootType="reference", folderInfo=reference, prepare=prepare and calculateHashes, calculateHashes=calculateHashes)
 
 				if not folderOkay:
 					self.printError("Skipping comparison.")
 					continue
 
-				folderOkay = self.checkFolderInfo(rootType="simulation", folderInfo=simulation, prepare=prepare)
+				folderOkay = self.checkFolderInfo(rootType="simulation", folderInfo=simulation, prepare=prepare and calculateHashes, calculateHashes=calculateHashes)
 
 				if not folderOkay:
 					self.printError("Skipping comparison.")

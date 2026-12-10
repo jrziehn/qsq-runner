@@ -1,21 +1,24 @@
 [project]
-name = "qsq"
-version = "0.0.2"
+name = "qsqrunner"
+version = "0.1.1"
 authors = [
   { name="Jens Ziehn", email="jens.ziehn@iosb.fraunhofer.de" },
+  { name="Jonas Freyer", email="jonas.freyer@kit.edu" },
 ]
 description = "Reference implementation for ASAM QSQ"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy",
-  "pandas",
-  "dirhash",
+  "numpy>=2.2",
+  "pandas>=2.3",
+  "dirhash>=0.5",
   "typing_extensions; python_version < '3.12'"
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research"
 ]
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
@@ -26,3 +29,8 @@ build-backend = "hatchling.build"
 
 [project.urls]
 Homepage = "https://www.asam.net/conferences-events/detail/asam-qsq/"
+Repository = "https://github.com/jrziehn/qsq-runner"
+Issues = "https://github.com/jrziehn/qsq-runner/issues"
+
+[project.scripts]
+qsqrunner = "qsqrunner.cli:main"
