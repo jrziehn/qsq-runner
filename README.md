@@ -16,7 +16,7 @@ Limitations:
 
 ## Overview
 
-The main directory contains a sample QSQ project:
+The main directory in the [GitHub project](https://github.com/jrziehn/qsq-runner/) contains a sample QSQ project:
 
 ```
 /
