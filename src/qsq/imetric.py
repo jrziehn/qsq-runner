@@ -14,7 +14,8 @@ class IMetricImplementation(abc.ABC):
 	@abc.abstractmethod
 	def process(self, implementationUcn: str, rootPath: str, referencePath: str, simulationPath: str, params: dict, onlyCheck: bool) -> float | None:
 		"""
-		Calculate the applicable metric(s) on the input data
+		Calculate the applicable metric(s) on the input data.
+
 		:param simulationPath: Path to the simulation data, relative to the root path
 		:param referencePath: Path to the reference data, relative to the root path
 		:param implementationUcn: The UCN of the metric implementation that shall be computed.
@@ -29,7 +30,8 @@ class IMetricImplementation(abc.ABC):
 	@abc.abstractmethod
 	def getMetricUcns(cls) -> list:
 		"""
-		Provide a list of all metric UCNs that this metric implementation offers
+		Provide a list of all metric UCNs that this metric implementation offers.
+
 		:return: List of all metric UCNs
 		"""
 		pass
@@ -38,7 +40,8 @@ class IMetricImplementation(abc.ABC):
 	@abc.abstractmethod
 	def getImplementationUcns(cls) -> list:
 		"""
-		Provide a list of all metric implementation UCNs that this metric implementation offers
+		Provide a list of all metric implementation UCNs that this metric implementation offers.
+
 		:return: List of all metric implementation UCNs
 		"""
 		pass
@@ -47,7 +50,8 @@ class IMetricImplementation(abc.ABC):
 	@abc.abstractmethod
 	def getMetricUcnForImplementation(cls, implementationUcn: str) -> str | None:
 		"""
-		Provide the metric UCN that a implementation with a given UCN offers
+		Provide the metric UCN that a implementation with a given UCN offers.
+
 		:param implementationUcn: The UCN of the implementation
 		:return: The UCN of the corresponding metric or None if implementation not found
 		"""

@@ -1,12 +1,21 @@
 import json
 import os
 from contextlib import contextmanager
+import inspect
+from typing import Iterator
 
 import dirhash
+
+from qsq import imetric
 
 
 class Runner:
 	def __init__(self, verbose: bool):
+		"""
+		Constructor.
+
+		:param verbose: If True, write warnings and errors to the console.
+		"""
 		self.data = None
 		self.rootPath = None
 		self.implementations = dict()
@@ -14,7 +23,12 @@ class Runner:
 		self.reportIndent = 0
 
 	@contextmanager
-	def indented(self, n: int = 1):
+	def indented(self, n: int = 1) -> Iterator[None]:
+		"""
+		Helper to indent report outputs within nested structures.
+
+		:param n: Indentation depth to be added.
+		"""
 		self.reportIndent += n
 		try:
 			yield
@@ -23,6 +37,13 @@ class Runner:
 
 	@classmethod
 	def stripRunnerKeys(cls, node):
+		"""
+		Remove all keys from a JSON dictionary that start with 'runner',
+		to clear JSON results from previous runner passes on the
+		same file.
+		:param node: The root node of the JSON dictionary
+		:return: True iff any deletions took place
+		"""
 		didDelete = False
 		if isinstance(node, dict):
 			for key in [k for k in node if k.startswith("runner")]:
@@ -36,34 +57,75 @@ class Runner:
 
 		return didDelete
 
-	def load(self, filename: str):
+	def load(self, filename: str) -> None:
+		"""
+		Load a JSON file to runner data.
+		:param filename: The filename of the JSON file.
+		"""
 
 		head, _ = os.path.split(filename)
 
 		self.rootPath = head
 
-		with open(filename) as jsonData:
+		with open(filename, encoding="utf-8") as jsonData:
 			self.data = json.load(jsonData)
 
-	def printError(self, string: str):
+	def printError(self, string: str) -> None:
+		"""
+		Print an error message to the console if in verbose mode.
+		:param string: The error message.
+		"""
 		if self.verbose:
 			print("ERROR: " + string)
 
-	def printWarning(self, string: str):
+	def printWarning(self, string: str) -> None:
+		"""
+		Print a warning message to the console if in verbose mode.
+		:param string: The warning message.
+		"""
 		if self.verbose:
 			print("WARNING: " + string)
 
-	def printReport(self, field: str, value):
+	def printReport(self, field: str, value) -> None:
+		"""
+		Print a report field/value pair to the console.
+		:param field: The field name.
+		:param value: The value - will be converted to str before printing.
+		"""
 		print(" " * self.reportIndent * 4 + field + ": " + str(value))
 
-	def registerImplementation(self, metricImplementationClass):
+	def registerImplementation(self, metricImplementationClass: type[imetric.IMetricImplementation]):
+		"""
+		Register a metric implementation class for all implementation UCNs it provides.
 
-		implementationUcns = metricImplementationClass.getImplementationUcns()
+		:param metricImplementationClass: A class (not an instance) derived from IMetricImplementation.
+		"""
+		if not (isinstance(metricImplementationClass, type)
+				and issubclass(metricImplementationClass, imetric.IMetricImplementation)):
+			raise TypeError("Expected a subclass of IMetricImplementation, got " + repr(metricImplementationClass) + ".")
 
-		for u in implementationUcns:
+		if inspect.isabstract(metricImplementationClass):
+			raise TypeError(metricImplementationClass.__name__ + " does not implement all abstract methods of IMetricImplementation.")
+
+		for u in metricImplementationClass.getImplementationUcns():
 			self.implementations[u] = metricImplementationClass
 
 	def checkFolderInfo(self, rootType: str, folderInfo: dict, prepare : bool) -> bool:
+		"""
+		Checks a folder information JSON dictionary (specifically either the "simulation" or the "reference" structures in QSQ) for validity.
+
+		This includes:
+		* Does the path exist?
+		* Is the path non-empty?
+		* Calculate hashes and either verify against given hashes, or, for prepare = True, set them.
+
+		Note that a non-empty path does not imply that a metric implementation finds the specific required files there. This check needs to be implemented on the metric side.
+
+		:param rootType: "simulation" or "reference". Used for reporting only.
+		:param folderInfo: The folder information dictionary
+		:param prepare: If True, calculated hashes are not used for checking against reported hashes, but are used to *define* reported hashes.
+		:return: True iff no breaking issues were found and the calculation can continue. This includes cases when no hash is provided, but excludes cases when the hash is given and failed verification.
+		"""
 
 		baseWarningString = "Checking input " + rootType + ": "
 
@@ -120,6 +182,13 @@ class Runner:
 		return True
 
 	def run(self, verify: bool = True, report: bool = False, prepare: bool = False) -> None:
+		"""
+		Run the runner.
+
+		:param verify: If True, expect input to contain reported claims and verify these claims in the run.
+		:param report: If True, print report data to the console.
+		:param prepare: If True, expect input to NOT contain reported claims - use the run to establish these.
+		"""
 
 		compute = verify or prepare
 

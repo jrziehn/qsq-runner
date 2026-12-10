@@ -60,8 +60,8 @@ Description: Comparison of simulated and recorded lidar detections of a target i
         Implementation: iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV
         Params: {'columnNames': ['X1 (m)', 'Y1 (m)'], 'matching': 'alphabetical_files'}
         Metric value (reported): 0.08223375544668866
-        Metric value uncertainty (reported): 0
-        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0
+        Metric value uncertainty (reported): 0.01
+        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0.01
         Verified: True
             Acceptance criterion: 0.08223375544668866 [less_equal] 20
             Accepted: True
@@ -107,7 +107,7 @@ by
 
 ### Check a given QSQ file
 
-The runner can also check a provided QSQ file without running computations, and print a human-readable report.
+The runner can also check a provided QSQ file without running metric computations (hashes are still calculated), and print a human-readable report.
 
 A call to `qsqrun.py -i example_VER.qsq.json -r` means:
 
@@ -127,8 +127,8 @@ Description: Comparison of simulated and recorded lidar detections of a target i
         Implementation: iosb.fraunhofer.de/qsq/metric/RMSE/PairedCSV
         Params: {'columnNames': ['X1 (m)', 'Y1 (m)'], 'matching': 'alphabetical_files'}
         Metric value (reported): 0.08223375544668866
-        Metric value uncertainty (reported): 0
-        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0
+        Metric value uncertainty (reported): 0.01
+        Metric report check: abs( 0.08223375544668866 - 0.08223375544668866) [less_equal] 0.01
         Verified: True
             Acceptance criterion: 0.08223375544668866 [less_equal] 20
             Accepted: True

@@ -1,5 +1,11 @@
 import dataclasses
 import os
+
+try:
+	from typing import override
+except ImportError:
+	from typing_extensions import override
+
 from pathlib import Path
 from typing import Callable
 
@@ -24,6 +30,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		self.funWarn = None
 		self.funErr = None
 
+	@override
 	def setMessageFunctions(self, funWarn: Callable[[str], None], funErr: Callable[[str], None]):
 		self.funWarn = funWarn
 		self.funErr = funErr
@@ -48,6 +55,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 	implementationExtensions = dict()
 
 	@classmethod
+	@override
 	def getImplementationUcns(cls) -> list:
 		"""
 		Get UCNs for specific implementations.
@@ -57,6 +65,7 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		return [value.implementationUcn for _, value in cls.implementationExtensions.items()]
 
 	@classmethod
+	@override
 	def getMetricUcns(cls) -> list:
 		"""
 		Get UCNs for metrics offered by specific implementations.
@@ -67,13 +76,30 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 
 	@classmethod
 	def addImplementationExtension(cls, extension: ImplementationExtension):
+		"""
+		Register an implementation extension.
+
+		This function is specific to the GenericCSVMetricImplementation. It allows to register new concrete metrics
+		based on the "generic" CSV processing framework provided by GenericCSVMetricImplementation.
+
+		Without such extensions, the GenericCSVMetricImplementation does not provide any concrete metrics.
+
+		:param extension: The implementation extension
+		"""
 		if extension.implementationUcn in cls.implementationExtensions:
 			raise RuntimeError("Trying to add extension with already existing implementation UCN " + extension.implementationUcn + ".")
 
 		cls.implementationExtensions[extension.implementationUcn] = extension
 
 	@classmethod
+	@override
 	def getMetricUcnForImplementation(cls, implementationUcn: str):
+		"""
+		Provide the metric UCN that a implementation with a given UCN offers.
+
+		:param implementationUcn: The UCN of the implementation
+		:return: The UCN of the corresponding metric or None if implementation not found
+		"""
 
 		entry = cls.implementationExtensions.get(implementationUcn)
 
@@ -82,9 +108,11 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		else:
 			return entry.metricUcn
 
+	@override
 	def process(self, implementationUcn: str, rootPath: str, referencePath: str, simulationPath: str, params: dict, onlyCheck: bool) -> float | None:
 		"""
-		Calculate the applicable metric(s) on the input data
+		Calculate the applicable metric(s) on the input data.
+
 		:param simulationPath: Path to the simulation data, relative to the root path
 		:param referencePath: Path to the reference data, relative to the root path
 		:param implementationUcn: The UCN of the metric implementation that shall be computed.

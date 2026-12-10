@@ -10,7 +10,8 @@ requires-python = ">=3.10"
 dependencies = [
   "numpy",
   "pandas",
-  "dirhash"
+  "dirhash",
+  "typing_extensions; python_version < '3.12'"
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
