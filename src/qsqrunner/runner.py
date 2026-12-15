@@ -275,7 +275,7 @@ class Runner:
 
 						metricUcn = metric["ucn"]
 						metricImplementationUcn = metric["implementation"]
-						params = metric["params"]
+						params = metric.get("params") or dict()
 
 						if report:
 							self.printReport("Metric", metricUcn)
@@ -299,7 +299,7 @@ class Runner:
 						if reportedUncertainty is None:
 							reportedUncertainty = 0
 
-						acceptance = metric["acceptance"]
+						acceptance = metric.get("acceptance") or list()
 
 						if metricImplementationUcn not in self.implementations:
 							self.printError("Unknown metric implementation UCN: " + metricImplementationUcn)
@@ -390,7 +390,7 @@ class Runner:
 											accept = compareValue < threshold
 										elif operator == "greater":
 											accept = compareValue > threshold
-										elif operator == "unequal":
+										elif operator in ("not_equal", "unequal"):  # "unequal" kept for files written before the schema used "not_equal"
 											accept = compareValue != threshold
 										else:
 											self.printError("Unknown acceptance operator " + str(operator))
