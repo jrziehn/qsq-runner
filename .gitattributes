@@ -1,0 +1,2 @@
+# Data files are hashed byte by byte (dirhash), so Git must never change their line endings.
+*.csv -text

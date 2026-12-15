@@ -122,7 +122,11 @@ class GenericCSVMetricImplementation(imetric.IMetricImplementation):
 		:return: The metric value, or None if onlyCheck is True
 		"""
 
-		columnNamesList = params["columnNames"]
+		columnNamesList = params.get("columnNames")
+
+		if columnNamesList is None:
+			self.funErr("Parameter columnNames missing, aborting.")
+			return None
 
 		fileMatching = params.get("matching")
 
